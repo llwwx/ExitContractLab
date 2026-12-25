@@ -1,31 +1,52 @@
-# ExitContractLab
+<div align="center">
+
+<img src="assets/banner.svg" alt="ExitContractLab · Distinguish success, expected policy failure and usage errors in CLI regression tests." width="100%">
 
 **Distinguish success, expected policy failure and usage errors in CLI regression tests.**
 
-![Actual fixture results](assets/demo.svg)
+<img src="assets/badges.svg" alt="Python 3.11+, no dependencies, v0.1.0, Ruff 0.17.8, 0BSD" height="22">
 
-[中文说明](README.zh-CN.md) · [Input examples](examples/) · [Tests](tests/) · [License](LICENSE)
+**English** · [简体中文](README.zh-CN.md) · [Actions](https://github.com/llwwx/ExitContractLab/actions/workflows/ci.yml)
 
-## Why
+[Quick start](#quick-start) · [Integration](#integration) · [Input and output](#input-and-output) · [CLI reference](#cli-reference) · [Development](#development)
 
-Compare measured command-test outcomes by ID against declared expected return code and optional stderr/stdout substring expectations. Missing and unexpected cases fail; timeout is separate from a real exit code.
+</div>
+
+## Why ExitContractLab?
+
+- An expected rejection looks like a crash.
+- A diagnostic disappears from stderr.
+- A timeout is logged as a normal return.
+
+<img src="assets/concept.svg" alt="Compare clean and flagged examples · violations" width="100%">
 
 ## Quick start
 
-Python 3.11+, no runtime dependencies, GPU, API keys, or network calls.
+Run the script directly from the checkout with **Python 3.11+**. The runtime uses only the standard library.
 
 ```bash
+python exitcontractlab.py examples/clean.json
 python -m pip install .
-exitcontractlab examples/clean.json
-exitcontractlab examples/flagged.json --json
+exitcontractlab examples/clean.json --json
 ```
 
-Or run without installing: `python exitcontractlab.py examples/clean.json`.
+The next command intentionally exits with code 1. Inspect the report to see why the example needs review.
 
-## Input contract
+```bash
+exitcontractlab examples/flagged.json
+```
 
-cases [{id,expected_code integer, optional stdout_contains/stderr_contains strings}]; observed [{id,returncode integer or null,stdout,stderr,timed_out bool}]. A separate explicit capture helper can execute a user-selected argv. See [clean](examples/clean.json) and [flagged](examples/flagged.json).
-The analysis API returns a JSON-serializable report with `schema_version`, `ok`, `summary`, and `details`.
+<img src="assets/demo.svg" alt="ExitContractLab terminal output for both fixtures, exit codes 0 and 1" width="100%">
+
+## How it works
+
+Compare measured command-test outcomes by ID against declared expected return code and optional stderr/stdout substring expectations. Missing and unexpected cases fail; timeout is separate from a real exit code.
+
+## Integration
+
+### A single change that triggers review
+
+Modify the passing example in memory. The original file stays intact.
 
 ```python
 import json
@@ -33,49 +54,73 @@ from pathlib import Path
 from exitcontractlab import analyze
 
 path = Path("examples/clean.json")
-result = analyze(json.loads(path.read_text(encoding="utf-8")), path.parent)
-print(result["summary"])
+payload = json.loads(path.read_text(encoding="utf-8"))
+assert analyze(payload, path.parent)["ok"]
+payload["cases"][0]["expected_code"] = 1
+report = analyze(payload, path.parent)
+assert not report["ok"]
+print(report["summary"])
 ```
 
-## Real outputs (synthetic inputs)
+Expected summary
 
-### Clean fixture
+```json
+{
+  "cases": 2,
+  "observed": 2,
+  "violations": 1
+}
+```
+
+### CI check
+
+After installation, use a passing fixture for the job and save the JSON for inspection. Replace the path with your input to enforce the same check.
+
+```bash
+exitcontractlab examples/clean.json --json > report.json
+```
+
+## Input and output
+
+cases [{id,expected_code integer, optional stdout_contains/stderr_contains strings}]; observed [{id,returncode integer or null,stdout,stderr,timed_out bool}]. A separate explicit capture helper can execute a user-selected argv.
+
+The table describes [clean.json](examples/clean.json) and [flagged.json](examples/flagged.json). Counts in parentheses give collection sizes. A dash marks an omitted field.
+
+| Input field | clean | flagged |
+| --- | --- | --- |
+| `cases` | array (2) | array (2) |
+| `observed` | array (2) | array (2) |
+
+The report contains `schema_version`, a boolean `ok`, measures in `summary` and supporting evidence in `details`.
+
+| Summary field | clean | flagged |
+| --- | --- | --- |
+| `cases` | `2` | `2` |
+| `observed` | `2` | `2` |
+| `violations` | `0` | `2` |
+
+[clean.report.json](examples/clean.report.json) · [flagged.report.json](examples/flagged.report.json)
+
+## CLI reference
 
 ```text
-cases: 2
-observed: 2
-violations: 0
-exit: 0
-```
-### Flagged fixture
-
-```text
-cases: 2
-observed: 2
-violations: 2
-exit: 1
+exitcontractlab [-h] [--version] [--json] input
 ```
 
+Use `--json` for structured output, `--version` for the installed version and `-h` for help.
 
-Exit codes: **0** means policy passed, **1** means valid input flagged a policy failure, **2** means invalid input.
-Use `--json` for automation; reports are also committed in `examples/`.
+| Exit | Meaning |
+| ---: | --- |
+| 0 | The input passed the configured check. |
+| 1 | A valid input needs review. Inspect `details`. |
+| 2 | Usage or input error. Read stderr before retrying. |
 
-## Limits
+## Scope and limits
 
 Logs may include secrets; export redacted output. No shell interpretation; capture helper runs only explicitly chosen trusted executable. Timeout kills the direct child, not a process-tree sandbox.
 
-## Development
-
-```bash
-python -m unittest discover -s tests -v
-python -m pip install build
-python -m build
-```
-
-The workflow tests Linux, Windows, and macOS after installing a built wheel. See [CONTRIBUTING](CONTRIBUTING.md).
-No remote services or physical devices are required. Licensed 0BSD.
-
 ## Capture an explicit trusted command
+
 ```python
 import sys
 from pathlib import Path
@@ -85,3 +130,23 @@ obs = capture_case("usage", [sys.executable, "-c", "raise SystemExit(2)"], Path(
 print(analyze({"cases": [{"id": "usage", "expected_code": 2}], "observed": [obs]}, Path(".")))
 ```
 Only invoke commands you trust. The helper has no shell expansion, limits report output, and times out the direct process. It is **not** an isolation sandbox and does not bound disk usage while the child runs or terminate arbitrary descendants.
+
+## Development
+
+The [workflow](.github/workflows/ci.yml) checks Python 3.11 and 3.12 on Linux, Windows and macOS. In a fresh environment, run these commands from the repository root in Bash.
+
+```bash
+python -m pip install build "ruff==0.17.8"
+ruff check .
+ruff format --check .
+python -m build
+python -m pip install dist/*.whl
+python -m unittest discover -s tests -v
+python tools/check_release.py
+```
+
+[Tests](tests/) · [Contributing](CONTRIBUTING.md) · [Changelog](CHANGELOG.md)
+
+## License
+
+[Zero-Clause BSD (0BSD)](LICENSE)
