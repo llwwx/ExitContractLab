@@ -1,0 +1,12 @@
+{
+  "schema_version": 1,
+  "ok": true,
+  "summary": {
+    "cases": 2,
+    "observed": 2,
+    "violations": 0
+  },
+  "details": {
+    "violations": []
+  }
+}

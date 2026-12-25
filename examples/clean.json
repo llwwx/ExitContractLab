@@ -1,0 +1,29 @@
+{
+  "cases": [
+    {
+      "id": "ok",
+      "expected_code": 0,
+      "stdout_contains": "PASS"
+    },
+    {
+      "id": "invalid",
+      "expected_code": 2
+    }
+  ],
+  "observed": [
+    {
+      "id": "ok",
+      "returncode": 0,
+      "stdout": "PASS",
+      "stderr": "",
+      "timed_out": false
+    },
+    {
+      "id": "invalid",
+      "returncode": 2,
+      "stdout": "",
+      "stderr": "invalid",
+      "timed_out": false
+    }
+  ]
+}

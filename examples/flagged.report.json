@@ -1,0 +1,23 @@
+{
+  "schema_version": 1,
+  "ok": false,
+  "summary": {
+    "cases": 2,
+    "observed": 2,
+    "violations": 2
+  },
+  "details": {
+    "violations": [
+      {
+        "id": "invalid",
+        "reason": "wrong_exit",
+        "expected": 2,
+        "actual": 1
+      },
+      {
+        "id": "ok",
+        "reason": "missing_stdout_substring"
+      }
+    ]
+  }
+}
