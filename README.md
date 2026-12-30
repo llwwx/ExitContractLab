@@ -58,7 +58,7 @@ exitcontractlab examples/flagged.json
 
 ## How it works
 
-Compare measured command-test outcomes by ID against declared expected return code and optional stderr/stdout substring expectations. Missing and unexpected cases fail; timeout is separate from a real exit code.
+Match each case to its observation by ID. Check the exit code and any requested output substrings. Missing and unexpected IDs fail the audit. A timeout is a separate failure and takes precedence over exit-code and stream checks.
 
 ## Integration
 
@@ -100,7 +100,7 @@ exitcontractlab examples/clean.json --json > report.json
 
 ## Input and output
 
-cases [{id,expected_code integer, optional stdout_contains/stderr_contains strings}]; observed [{id,returncode integer or null,stdout,stderr,timed_out bool}]. A separate explicit capture helper can execute a user-selected argv.
+Use unique nonempty string `id` values in each list. The nonempty `cases` list specifies integer `expected_code` and optional strings `stdout_contains` and `stderr_contains`. Each `observed` record supplies strings `stdout` and `stderr`, boolean `timed_out` and an integer `returncode`, or `null` on timeout.
 
 The table describes [clean.json](examples/clean.json) and [flagged.json](examples/flagged.json). Counts in parentheses give collection sizes. A dash marks an omitted field.
 
@@ -135,7 +135,7 @@ Use `--json` for structured output, `--version` for the installed version and `-
 
 ## Scope and limits
 
-Logs may include secrets; export redacted output. No shell interpretation; capture helper runs only explicitly chosen trusted executable. Timeout kills the direct child, not a process-tree sandbox.
+Redact logs before sharing. The CLI checks exported observations. Only an explicit call to `capture_case` launches a process. Its default timeout is 10 seconds and its default reporting limit is 100,000 bytes per stream. Larger captures raise an error.
 
 ## Capture an explicit trusted command
 

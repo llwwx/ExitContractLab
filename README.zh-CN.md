@@ -58,7 +58,7 @@ exitcontractlab examples/flagged.json
 
 ## 工作原理
 
-cases 以 id 关联 observed，比较 expected_code、标准输出和错误流片段，超时单独标记。使用采集助手时只能运行可信命令，日志需先脱敏。
+按 ID 配对用例和观测记录，检查退出码和指定的输出片段。缺少或多出 ID 都会失败。超时是单独的失败原因，优先于退出码和输出流检查。
 
 ## 集成示例
 
@@ -100,7 +100,7 @@ exitcontractlab examples/clean.json --json > report.json
 
 ## 输入与输出
 
-输入为 UTF-8 JSON 对象。各字段的约束见上方工作原理。
+两个列表各自使用唯一的非空字符串 `id`。非空的 `cases` 列表给出整数 `expected_code` 及可选的字符串 `stdout_contains`、`stderr_contains`。`observed` 各项提供字符串 `stdout`、`stderr`，布尔值 `timed_out` 和整数 `returncode`。发生超时时，`returncode` 必须为 `null`。
 
 下表列出 [clean.json](examples/clean.json) 和 [flagged.json](examples/flagged.json) 的字段。括号内为集合大小，横线表示该样例未提供此字段。
 
@@ -135,11 +135,11 @@ exitcontractlab [-h] [--version] [--json] input
 
 ## 适用范围与限制
 
-超时处理只终止直接子进程。
+共享前请先将日志脱敏。命令行只检查导出的观测记录，显式调用 `capture_case` 才会启动进程。默认超时为 10 秒，每个输出流默认最多可报告 100,000 字节，超过限制会报错。
 
-## 扩展示例
+## 显式采集可信命令
 
-只运行你信任的命令。超时会终止直接子进程，无法隔离整个进程树。
+只运行你信任的命令。助手不经过 shell 展开参数，报告有输出大小限制。它不提供隔离沙箱，无法限制运行期间占用的磁盘空间。超时会终止直接子进程，不能保证终止其所有后代进程。
 
 ```python
 import sys
