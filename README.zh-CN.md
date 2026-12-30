@@ -12,6 +12,24 @@
 
 </div>
 
+## 一分钟上手 · 退出码为 0，JSON 契约仍可能失效
+
+调用方期望 `{"ok":true,"count":1}`，捕获到的进程却以 0 退出并返回 `{"count":1,"ok":1}`。在用例中设置 `stdout_json` 即可发现类型变化。
+
+在仓库根目录使用 Python 3.11+，无需安装。
+
+```bash
+python exitcontractlab.py examples/json_contract.json --json
+```
+
+[完整输入](examples/json_contract.json) · [完整报告](examples/json_contract.report.json) · 退出码 `1` · `details.violations`
+
+```json
+[{"id": "check", "reason": "stdout_json_mismatch"}]
+```
+
+直接填写期望的 JSON 值。对象键序和无意义空白不影响比较，布尔值、整数和浮点数分别处理。额外日志、重复键或非有限数会产生 `invalid_stdout_json`。设置 `stderr_empty:true` 时，错误流仅有一个换行也会触发复核。超时优先处理。审计仅读取已记录的结果，不会执行 JSON 中的命令。
+
 ## 为什么用 ExitContractLab
 
 - 预期拒绝被当成崩溃。

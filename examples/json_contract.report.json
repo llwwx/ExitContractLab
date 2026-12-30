@@ -1,0 +1,17 @@
+{
+  "schema_version": 1,
+  "ok": false,
+  "summary": {
+    "cases": 1,
+    "observed": 1,
+    "violations": 1
+  },
+  "details": {
+    "violations": [
+      {
+        "id": "check",
+        "reason": "stdout_json_mismatch"
+      }
+    ]
+  }
+}

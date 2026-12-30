@@ -1,0 +1,22 @@
+{
+  "cases": [
+    {
+      "id": "check",
+      "expected_code": 0,
+      "stdout_json": {
+        "ok": true,
+        "count": 1
+      },
+      "stderr_empty": true
+    }
+  ],
+  "observed": [
+    {
+      "id": "check",
+      "returncode": 0,
+      "stdout": "{\"count\":1,\"ok\":1}\n",
+      "stderr": "",
+      "timed_out": false
+    }
+  ]
+}

@@ -12,6 +12,24 @@
 
 </div>
 
+## One minute · Exit 0 but the JSON contract broke
+
+The consumer expects `{"ok":true,"count":1}`. The captured process returned `{"count":1,"ok":1}` with exit 0. Add `stdout_json` to the case to detect the type change.
+
+Run from the checkout with Python 3.11+. No install needed.
+
+```bash
+python exitcontractlab.py examples/json_contract.json --json
+```
+
+[Input](examples/json_contract.json) · [Full report](examples/json_contract.report.json) · Exit `1` · `details.violations`
+
+```json
+[{"id": "check", "reason": "stdout_json_mismatch"}]
+```
+
+Supply the expected JSON value directly. Object order and insignificant whitespace do not matter. Boolean, integer and floating representations are distinct. Extra logs, duplicate keys or non-finite numbers yield `invalid_stdout_json`. Set `stderr_empty:true` to reject even a newline on stderr. Timeouts take precedence. The audit reads supplied observations and never launches a command from the JSON.
+
 ## Why ExitContractLab?
 
 - An expected rejection looks like a crash.

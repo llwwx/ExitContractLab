@@ -1,4 +1,4 @@
-"""Local-first project analysis and CLI."""
+"""Distinguish success, expected policy failure and usage errors in CLI regression tests."""
 
 from __future__ import annotations
 
@@ -100,6 +100,27 @@ def capture_case(case_id, argv, cwd, timeout=10, max_capture_bytes=100000):
         }
 
 
+def _canonical_json(value):
+    """Compare JSON structurally, retaining boolean, integer and floating representations."""
+    return json.dumps(value, sort_keys=True, allow_nan=False, separators=(",", ":"))
+
+
+def _stream_violations(case, observed):
+    if "stdout_json" in case:
+        try:
+            decoded = json.loads(
+                observed["stdout"], object_pairs_hook=_object, parse_constant=_constant
+            )
+            actual = _canonical_json(decoded)
+        except (ValueError, RecursionError):
+            yield "invalid_stdout_json"
+        else:
+            if actual != _canonical_json(case["stdout_json"]):
+                yield "stdout_json_mismatch"
+    if case.get("stderr_empty") and observed["stderr"]:
+        yield "nonempty_stderr"
+
+
 def analyze(data, base_dir):
     def unique(key):
         out = {}
@@ -120,6 +141,10 @@ def analyze(data, base_dir):
         for field in ("stdout_contains", "stderr_contains"):
             if field in r and not isinstance(r[field], str):
                 raise ValueError("invalid substring")
+        if "stdout_json" in r:
+            _canonical_json(r["stdout_json"])
+        if not isinstance(r.get("stderr_empty", False), bool):
+            raise ValueError("stderr_empty must be boolean")
         if k not in obs:
             errors.append({"id": k, "reason": "missing"})
             continue
@@ -141,6 +166,7 @@ def analyze(data, base_dir):
         for stream in ("stdout", "stderr"):
             if r.get(stream + "_contains", "") not in o[stream]:
                 errors.append({"id": k, "reason": "missing_" + stream + "_substring"})
+        errors.extend({"id": k, "reason": reason} for reason in _stream_violations(r, o))
     for k in sorted(obs.keys() - c.keys()):
         errors.append({"id": k, "reason": "unexpected"})
     return report(
@@ -166,7 +192,7 @@ def main(argv=None):
             raise ValueError("input must be JSON object")
         result = analyze(data, ns.input.parent)
         rendered = json.dumps(result, ensure_ascii=True, allow_nan=False, indent=2)
-    except (ValueError, KeyError, TypeError, OverflowError, OSError) as exc:
+    except (ValueError, KeyError, TypeError, OverflowError, OSError, RecursionError) as exc:
         print(f"input error: {exc}", file=sys.stderr)
         return 2
     if ns.json:
