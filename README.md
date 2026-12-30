@@ -1,16 +1,16 @@
 <div align="center">
 
-<img src="assets/banner.svg" alt="ExitContractLab · Distinguish success, expected policy failure and usage errors in CLI regression tests." width="100%">
+<img src="assets/banner.svg" alt="ExitContractLab · The captured command exits zero but its JSON field changes type" width="100%">
 
-**Distinguish success, expected policy failure and usage errors in CLI regression tests.**
-
-<img src="assets/badges.svg" alt="Python 3.11+, no dependencies, v0.1.0, Ruff 0.17.8, 0BSD" height="22">
+**Test captured CLI exit codes, JSON types and stderr rules offline without rerunning commands or exposing captured output in reports.**
 
 **English** · [简体中文](README.zh-CN.md) · [Actions](https://github.com/llwwx/ExitContractLab/actions/workflows/ci.yml)
 
 [Quick start](#quick-start) · [Integration](#integration) · [Input and output](#input-and-output) · [CLI reference](#cli-reference) · [Development](#development)
 
 </div>
+
+A downstream consumer can reject a command that finished successfully. Check the process result and the payload as separate parts of the contract.
 
 ## One minute · Exit 0 but the JSON contract broke
 
@@ -30,13 +30,17 @@ python exitcontractlab.py examples/json_contract.json --json
 
 Supply the expected JSON value directly. Object order and insignificant whitespace do not matter. Boolean, integer and floating representations are distinct. Extra logs, duplicate keys or non-finite numbers yield `invalid_stdout_json`. Set `stderr_empty:true` to reject even a newline on stderr. Timeouts take precedence. The audit reads supplied observations and never launches a command from the JSON.
 
+<img src="assets/demo.svg" alt="json_contract.json · ExitContractLab terminal output and exit 1" width="100%">
+
 ## Why ExitContractLab?
 
 - An expected rejection looks like a crash.
 - A diagnostic disappears from stderr.
 - A timeout is logged as a normal return.
 
-<img src="assets/concept.svg" alt="Compare clean and flagged examples · violations" width="100%">
+<img src="assets/concept.svg" alt="The captured command exits zero but its JSON field changes type" width="100%">
+
+The example's `count` stays at 1. The `ok` field changes from **Boolean** to **number**. The checker reports `stdout_json_mismatch` without copying the captured stream into the diagnostic.
 
 ## Quick start
 
@@ -53,8 +57,6 @@ The next command intentionally exits with code 1. Inspect the report to see why 
 ```bash
 exitcontractlab examples/flagged.json
 ```
-
-<img src="assets/demo.svg" alt="ExitContractLab terminal output for both fixtures, exit codes 0 and 1" width="100%">
 
 ## How it works
 
@@ -150,6 +152,8 @@ print(analyze({"cases": [{"id": "usage", "expected_code": 2}], "observed": [obs]
 Only invoke commands you trust. The helper has no shell expansion, limits report output, and times out the direct process. It is **not** an isolation sandbox and does not bound disk usage while the child runs or terminate arbitrary descendants.
 
 ## Development
+
+<img src="assets/badges.svg" alt="Python 3.11+, no dependencies, v0.1.0, Ruff 0.17.8, 0BSD" height="22">
 
 The [workflow](.github/workflows/ci.yml) checks Python 3.11 and 3.12 on Linux, Windows and macOS. In a fresh environment, run these commands from the repository root in Bash.
 

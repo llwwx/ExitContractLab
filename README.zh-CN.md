@@ -1,16 +1,16 @@
 <div align="center">
 
-<img src="assets/banner.zh-CN.svg" alt="ExitContractLab · CLI 退出码和输出契约，显式受信命令采集及超时验证" width="100%">
+<img src="assets/banner.zh-CN.svg" alt="ExitContractLab · 被测命令正常退出，但一个 JSON 字段的类型发生变化" width="100%">
 
-**CLI 退出码和输出契约，显式受信命令采集及超时验证**
-
-<img src="assets/badges.zh-CN.svg" alt="Python 3.11+，零运行依赖，版本 0.1.0，Ruff 0.17.8，0BSD" height="22">
+**离线核对已捕获的 CLI 退出码、JSON 类型和标准错误流规则，报告不回显捕获内容，也无需重跑命令。**
 
 [English](README.md) · **简体中文** · [持续集成](https://github.com/llwwx/ExitContractLab/actions/workflows/ci.yml)
 
 [快速开始](#快速开始) · [集成示例](#集成示例) · [输入与输出](#输入与输出) · [命令行参考](#命令行参考) · [开发验证](#开发验证)
 
 </div>
+
+进程正常结束后，下游仍可能拒绝返回的数据。可以分别核对进程退出状态与数据结构的约定。
 
 ## 一分钟上手 · 退出码为 0，JSON 契约仍可能失效
 
@@ -30,13 +30,17 @@ python exitcontractlab.py examples/json_contract.json --json
 
 直接填写期望的 JSON 值。对象键序和无意义空白不影响比较，布尔值、整数和浮点数分别处理。额外日志、重复键或非有限数会产生 `invalid_stdout_json`。设置 `stderr_empty:true` 时，错误流仅有一个换行也会触发复核。超时优先处理。审计仅读取已记录的结果，不会执行 JSON 中的命令。
 
+<img src="assets/demo.zh-CN.svg" alt="json_contract.json 的终端结果及退出码 1" width="100%">
+
 ## 为什么用 ExitContractLab
 
 - 预期拒绝被当成崩溃。
 - 标准错误流缺少诊断。
 - 超时被记录成正常返回。
 
-<img src="assets/concept.zh-CN.svg" alt="通过与复核样例的字段对照 · violations" width="100%">
+<img src="assets/concept.zh-CN.svg" alt="被测命令正常退出，但一个 JSON 字段的类型发生变化" width="100%">
+
+示例中的 `count` 仍为 1，但 `ok` 从**布尔值**变成了**数字**。检查器报告 `stdout_json_mismatch`，诊断中不包含捕获流的内容。
 
 ## 快速开始
 
@@ -53,8 +57,6 @@ exitcontractlab examples/clean.json --json
 ```bash
 exitcontractlab examples/flagged.json
 ```
-
-<img src="assets/demo.zh-CN.svg" alt="ExitContractLab 两组示例的终端输出及退出码 0 和 1" width="100%">
 
 ## 工作原理
 
@@ -151,6 +153,8 @@ print(analyze({"cases": [{"id": "usage", "expected_code": 2}], "observed": [obs]
 ```
 
 ## 开发验证
+
+<img src="assets/badges.zh-CN.svg" alt="Python 3.11+，零运行依赖，版本 0.1.0，Ruff 0.17.8，0BSD" height="22">
 
 仓库的[工作流](.github/workflows/ci.yml)覆盖 Linux、Windows、macOS 和 Python 3.11、3.12。可在干净的环境中从仓库根目录用 Bash 复核。
 
